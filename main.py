@@ -15,6 +15,7 @@ from pathlib import Path
 
 from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent, filter
+from astrbot.api.message_components import At
 from astrbot.api.star import Context, Star, StarTools
 
 from .core.members import MemberPool, fetch_members_from_onebot
@@ -91,14 +92,13 @@ class MinePlugin(Star):
         """从消息段里取被 @ 的群友 [(user_id, nickname)]，排除 @全体."""
         out: list[tuple[str, str]] = []
         for seg in event.message_obj.message or []:
-            if getattr(seg, "type", "") != "at":
-                continue
-            uid = str(getattr(seg, "qq", "") or "")
-            if not uid or uid == "all":
-                continue
-            name = getattr(seg, "name", None) or f"用户{uid[-4:]}"
-            if (uid, name) not in out:
-                out.append((uid, name))
+            if isinstance(seg, At):
+                uid = str(getattr(seg, "qq", "") or "")
+                if not uid or uid == "all":
+                    continue
+                name = getattr(seg, "name", None) or f"用户{uid[-4:]}"
+                if (uid, name) not in out:
+                    out.append((uid, name))
         return out
 
     # ---------------- 主动挖矿 ----------------
