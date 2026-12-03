@@ -1,7 +1,9 @@
-"""群友获取：从 AstrBot 本地消息记录里取近期活跃的群成员.
+"""群友获取：优先 OneBot 实时群成员，回退到本地消息记录.
 
-OpenAPI 没有暴露"群成员列表"接口，所以这里直接只读 AstrBot 的 sqlite 主库，
-从指定群的近期发言用户中挑人。只读连接，避免和主进程抢锁。
+- 实时（首选）：通过 aiocqhttp 的 CQHttp.call_action("get_group_member_list")，
+  拿到群里真实成员名单（含潜水号）。
+- 回退：若实时接口不可用（非 aiocqhttp 平台 / 网络异常），退回只读 AstrBot 的
+  sqlite 主库 platform_message_history，从近期发言用户里挑。
 """
 
 from __future__ import annotations
@@ -29,12 +31,46 @@ def _find_main_db() -> Path | None:
     插件装在 <astrbot>/data/plugins/<plugin_name>/，主库在 <astrbot>/data/data_v4.db。
     """
     here = Path(__file__).resolve()
-    # main.py: data/plugins/<name>/main.py ; core/members.py 多一层
     for parent in here.parents:
         candidate = parent / "data" / "data_v4.db"
         if candidate.exists():
             return candidate
     return None
+
+
+async def fetch_members_from_onebot(context, group_id: str) -> list[tuple[str, str]]:
+    """通过 OneBot 协议拿群全量成员 [(user_id, nickname)].
+
+    走 aiocqhttp 适配器的 client，调 get_group_member_list。
+    取不到时返回空列表，调用方需自行回退。
+    """
+    try:
+        pm = getattr(context, "platform_manager", None)
+        insts = getattr(pm, "get_insts", None)
+        if not insts:
+            return []
+        for adapter in insts():
+            client = getattr(adapter, "get_client", None)
+            if not client:
+                continue
+            try:
+                client = client()  # 可能是方法，取 client 对象
+            except TypeError:
+                pass
+            call = getattr(client, "call_action", None)
+            if not call:
+                continue
+            members = await call("get_group_member_list", group_id=int(group_id))
+            out: list[tuple[str, str]] = []
+            for m in members or []:
+                uid = str(m.get("user_id", ""))
+                nick = m.get("card") or m.get("nickname") or uid
+                out.append((uid, str(nick)))
+            return out
+    except Exception as exc:
+        import logging
+        logging.debug("[mine] OneBot 取群成员失败: %s", exc)
+    return []
 
 
 class MemberPool:

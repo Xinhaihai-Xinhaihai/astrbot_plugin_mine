@@ -17,7 +17,8 @@ from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.star import Context, Star, StarTools
 
-from .core.members import MemberPool
+from .core.members import MemberPool, fetch_members_from_onebot
+from .core.members import is_bot_like as _is_bot_like
 from .core.storage import MiningStore
 
 
@@ -102,14 +103,23 @@ class MinePlugin(Star):
 
     # ---------------- 主动挖矿 ----------------
 
-    def _pick_members(self, group_id: str, count: int) -> list[tuple[str, str]]:
-        """从近期活跃群友里挑 count 人，排除机器人自己."""
-        return self.pool.pick_random(group_id, count, exclude={self._self_id or ""})
+    async def _pick_members(self, group_id: str, count: int) -> list[tuple[str, str]]:
+        """挑群友：优先 OneBot 实时全量成员，取不到回退到近期发言用户."""
+        exclude = {self._self_id or ""}
+        members = await fetch_members_from_onebot(self.context, group_id)
+        if members:
+            import random
+            pool = [m for m in members if m[0] not in exclude and not _is_bot_like(*m)]
+            if len(pool) <= count:
+                return pool
+            return random.sample(pool, count)
+        # 回退：本地消息记录
+        return self.pool.pick_random(group_id, count, exclude=exclude)
 
     async def _do_group_mining(self, group_id: str):
         """执行一次群主动挖矿."""
         try:
-            selected = self._pick_members(group_id, random.randint(3, 5))
+            selected = await self._pick_members(group_id, random.randint(3, 5))
             if not selected:
                 logger.warning("[mine] 群 %s 没取到活跃群友（可能库里没记录）", group_id)
                 return
