@@ -1,0 +1,15 @@
+{
+  "exclude_ids": {
+    "description": "额外排除的账号（QQ号，一行一个）",
+    "type": "list",
+    "default": [],
+    "hint": "主动挖矿时不会选这些账号。机器人自身和平台内部账号已自动排除。"
+  },
+  "active_window_days": {
+    "description": "从多少天内的群消息里挑活跃群友",
+    "type": "int",
+    "default": 30,
+    "slider": {"min": 1, "max": 90, "step": 1},
+    "hint": "只挑最近在群里说过话的群友，避免挖到潜水号。"
+  }
+}
