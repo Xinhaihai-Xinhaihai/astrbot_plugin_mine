@@ -1,4 +1,4 @@
-# astrbot_plugin_wakuang
+# astrbot_plugin_mine
 
 群聊挖矿插件（AstrBot v4）
 
