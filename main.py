@@ -23,7 +23,7 @@ class WakuangPlugin(Star):
 
     def __init__(self, context: Context):
         super().__init__(context)
-        self.data_dir = Path(StarTools.get_data_dir("astrbot_plugin_wakuang"))
+        self.data_dir = Path(StarTools.get_data_dir("astrbot_plugin_mine"))
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.store = MiningStore(self.data_dir)
         self._active_tasks: dict[str, asyncio.Task] = {}

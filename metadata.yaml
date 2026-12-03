@@ -1,10 +1,10 @@
-name: astrbot_plugin_wakuang
+name: astrbot_plugin_mine
 display_name: 群聊挖矿
 desc: 群友组队挖矿 / 机器人主动组织挖矿，记录次数与经验，按月统计排行榜
 help: 唤醒词挖矿 @群友（组队挖矿）；主动挖矿 开/关（机器人主动组织）；挖矿排行榜（本月）
 version: v1.0.0
 author: Xinhaihai-Xinhaihai
-repo: https://github.com/Xinhaihai-Xinhaihai/astrbot_plugin_wakuang
+repo: https://github.com/Xinhaihai-Xinhaihai/astrbot_plugin_mine
 category: 娱乐
 tags:
   - 娱乐
