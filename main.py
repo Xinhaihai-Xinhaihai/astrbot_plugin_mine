@@ -14,8 +14,8 @@ import random
 from pathlib import Path
 
 from astrbot.api import logger
-from astrbot.api.event import AstrMessageEvent, filter
-from astrbot.api.message_components import At
+from astrbot.api.event import AstrMessageEvent, MessageChain, filter
+from astrbot.api.message_components import At, Plain
 from astrbot.api.star import Context, Star, StarTools
 
 from .core.members import MemberPool, fetch_members_from_onebot
@@ -131,9 +131,11 @@ class MinePlugin(Star):
                 results.append(f"{nickname} +{exp} 经验")
 
             msg = "⛏️ 主动挖矿完成！\n参与成员：\n" + "\n".join(results)
+            umo = f"default:GroupMessage:{group_id}"
+            logger.info("[mine] 发送结果到 %s", umo)
             await self.context.send_message(
-                f"default:GroupMessage:{group_id}",
-                [{"type": "plain", "text": msg}],
+                session=umo,
+                message_chain=MessageChain([Plain(msg)]),
             )
             logger.info("[mine] 群 %s 主动挖矿完成，参与 %d 人", group_id, len(selected))
         except Exception as e:
